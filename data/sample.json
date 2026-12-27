@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1,
+    "name": "Ada Lovelace",
+    "role": "Mathematician",
+    "active": true,
+    "score": 98.5,
+    "notes": "First programmer, analytical engine"
+  },
+  {
+    "id": 2,
+    "name": "Grace Hopper",
+    "role": "Computer Scientist",
+    "active": true,
+    "score": 99.0,
+    "notes": "COBOL pioneer; \"debugging\" legend",
+    "department": "Compilers"
+  },
+  {
+    "id": 3,
+    "name": "Alan Turing",
+    "role": null,
+    "active": false,
+    "score": 100.0
+  }
+]

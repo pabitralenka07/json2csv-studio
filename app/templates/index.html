@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JSON2CSV Converter</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <h1>JSON2CSV</h1>
+      <p class="subtitle">
+        Convert flat JSON records to RFC 4180 CSV and back using Python's standard library.
+      </p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card mode-bar" aria-label="Conversion direction">
+      <div class="mode-controls">
+        <span class="mode-label" id="mode-heading">Direction:</span>
+        <div class="mode-toggle" role="group" aria-labelledby="mode-heading">
+          <button
+            type="button"
+            id="mode-json-to-csv"
+            class="btn btn-toggle is-active"
+            aria-pressed="true"
+          >
+            JSON &rarr; CSV
+          </button>
+          <button
+            type="button"
+            id="mode-csv-to-json"
+            class="btn btn-toggle"
+            aria-pressed="false"
+          >
+            CSV &rarr; JSON
+          </button>
+        </div>
+      </div>
+      <p id="direction-hint" class="helper-text">
+        Paste or open JSON on the left, then click Convert to produce read-only CSV on the right.
+      </p>
+    </section>
+
+    <div class="message-region">
+      <div id="status-message" class="banner banner-status" role="status" aria-live="polite" hidden></div>
+      <div id="error-message" class="banner banner-error" role="alert" aria-live="assertive" hidden></div>
+    </div>
+
+    <section class="workspace-grid" aria-label="JSON and CSV editor">
+      <div class="panel card" id="json-panel">
+        <div class="panel-header">
+          <label for="json-input" class="panel-title">JSON</label>
+          <span id="json-role-badge" class="badge badge-input">Input</span>
+        </div>
+        <textarea
+          id="json-input"
+          class="code-area"
+          rows="14"
+          spellcheck="false"
+          placeholder='[{"id": 1, "name": "Ada Lovelace", "active": true}]'
+        ></textarea>
+        <p id="json-helper" class="helper-text">
+          Top-level must be a flat JSON object or an array of flat objects (no nested objects or arrays).
+        </p>
+      </div>
+
+      <div class="panel card" id="csv-panel">
+        <div class="panel-header">
+          <label for="csv-output" class="panel-title">CSV</label>
+          <span id="csv-role-badge" class="badge badge-readonly">Output (read-only)</span>
+        </div>
+        <textarea
+          id="csv-output"
+          class="code-area"
+          rows="14"
+          spellcheck="false"
+          readonly
+          placeholder="Converted CSV appears here..."
+        ></textarea>
+        <p id="csv-helper" class="helper-text">
+          Switch direction to CSV &rarr; JSON above to edit or paste CSV directly.
+        </p>
+      </div>
+    </section>
+
+    <section class="card controls-panel" aria-label="Conversion actions and options">
+      <div class="options-row">
+        <label class="checkbox-label" for="protect-formulas">
+          <input type="checkbox" id="protect-formulas">
+          <span>Protect against spreadsheet formula injection</span>
+        </label>
+
+        <label class="checkbox-label" for="infer-types">
+          <input type="checkbox" id="infer-types">
+          <span>Infer types (CSV &rarr; JSON)</span>
+        </label>
+
+        <label class="checkbox-label" for="excel-bom">
+          <input type="checkbox" id="excel-bom">
+          <span>Excel-friendly (UTF-8 BOM)</span>
+        </label>
+      </div>
+
+      <div class="actions-row">
+        <div class="button-group">
+          <button type="button" id="convert-btn" class="btn btn-primary">
+            Convert
+          </button>
+          <button type="button" id="csv-to-json-btn" class="btn btn-secondary">
+            Convert CSV to JSON
+          </button>
+          <button type="button" id="download-btn" class="btn btn-secondary">
+            Download CSV
+          </button>
+          <button type="button" id="clear-btn" class="btn btn-ghost">
+            Clear
+          </button>
+        </div>
+
+        <p id="stats-display" class="stats" aria-live="polite">
+          Rows: 0 | Columns: 0
+        </p>
+      </div>
+    </section>
+
+    <section class="card file-panel" aria-label="Sandbox file open and save">
+      <h2>Data Folder Files (Server Sandbox)</h2>
+      <p class="helper-text">
+        Enter a relative file name or path inside the server's restricted <code>data/</code> folder
+        (for example <code>sample.json</code> or <code>exports/users.csv</code>). Absolute disk paths
+        and <code>..</code> traversal are blocked for security. Use <strong>Download CSV</strong> above
+        to save anywhere on your own computer via your browser.
+      </p>
+
+      <div class="file-grid">
+        <div class="file-box">
+          <label for="open-path" class="field-label">Open JSON from data folder</label>
+          <div class="input-action-row">
+            <input
+              type="text"
+              id="open-path"
+              class="text-input"
+              placeholder="sample.json"
+              autocomplete="off"
+            >
+            <button type="button" id="open-btn" class="btn btn-secondary">Open</button>
+          </div>
+        </div>
+
+        <div class="file-box">
+          <label for="save-path" class="field-label">Save CSV to data folder</label>
+          <div class="input-action-row">
+            <input
+              type="text"
+              id="save-path"
+              class="text-input"
+              placeholder="output.csv"
+              autocomplete="off"
+            >
+            <button type="button" id="save-btn" class="btn btn-secondary">Save</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="overwrite-confirm" class="confirm-box" role="region" aria-label="Overwrite confirmation" hidden>
+        <p id="overwrite-confirm-text" class="confirm-text"></p>
+        <div class="confirm-actions">
+          <button type="button" id="confirm-overwrite-btn" class="btn btn-danger">
+            Overwrite file
+          </button>
+          <button type="button" id="cancel-overwrite-btn" class="btn btn-ghost">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer container">
+    <p>Local-only developer tool &middot; Standard library <code>json</code> &amp; <code>csv</code></p>
+  </footer>
+</body>
+</html>
